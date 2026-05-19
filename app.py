@@ -6,7 +6,7 @@ import urllib.request
 import urllib.error
 
 app = Flask(__name__)
-DB = "/home/godswillfinance/finance-tracker/finance.db"
+DB = "finance.db"
 
 GROQ_API_KEY = "REMOVED"
 
