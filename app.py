@@ -1,14 +1,10 @@
 from flask import Flask, render_template, request, jsonify
-import sqlite3
-import json
-import os
-import urllib.request
-import urllib.error
+import sqlite3, json, os
+from anthropic import Anthropic
 
 app = Flask(__name__)
 DB = "finance.db"
-
-GROQ_API_KEY = "REMOVED"
+client = Anthropic(api_key=os.environ.get("ANTHROPIC_API_KEY", ""))
 
 def init_db():
     conn = sqlite3.connect(DB)
@@ -85,8 +81,6 @@ def delete_goal(gid):
 
 @app.route("/api/analyze", methods=["POST"])
 def analyze():
-    if not GROQ_API_KEY or GROQ_API_KEY == "paste-your-groq-key-here":
-        return jsonify({"reply": "Please add your Groq API key to app.py"})
     d = request.json
     user_income = d.get("income", 0)
     txns = d.get("transactions", [])
@@ -100,36 +94,16 @@ def analyze():
     by_cat = {}
     for t in expenses:
         by_cat[t["category"]] = by_cat.get(t["category"], 0) + t["amount"]
-
-    system_prompt = "You are a sharp personal finance advisor. Monthly income: $" + str(user_income) + ". Total expenses: $" + str(total_exp) + ". Balance: $" + str(balance) + ". Savings rate: " + str(round(sav_rate, 1)) + "%. Spending by category: " + json.dumps(by_cat) + ". Goals: " + json.dumps(user_goals) + ". Give specific advice using their real numbers. Be concise and use bullet points."
-
-    messages = [{"role": "system", "content": system_prompt}]
-    for h in history:
-        messages.append(h)
-    messages.append({"role": "user", "content": user_message})
-
-    data = json.dumps({
-        "model": "llama3-8b-8192",
-        "messages": messages,
-        "max_tokens": 1000
-    }).encode("utf-8")
-
-    req = urllib.request.Request(
-        "https://api.groq.com/openai/v1/chat/completions",
-        data=data,
-        headers={
-            "Authorization": "Bearer " + GROQ_API_KEY,
-            "Content-Type": "application/json"
-        }
-    )
-
+    system_prompt = "You are a sharp personal finance advisor. Monthly income: $" + str(user_income) + ". Total expenses: $" + str(total_exp) + ". Balance: $" + str(balance) + ". Savings rate: " + str(round(sav_rate, 1)) + "%. Spending: " + json.dumps(by_cat) + ". Goals: " + json.dumps(user_goals) + ". Give specific advice using real numbers. Use bullet points."
+    messages = history + [{"role": "user", "content": user_message}]
     try:
-        with urllib.request.urlopen(req) as response:
-            result = json.loads(response.read().decode("utf-8"))
-            reply = result["choices"][0]["message"]["content"]
-            return jsonify({"reply": reply})
-    except urllib.error.URLError as e:
-        return jsonify({"reply": "Network error: " + str(e.reason)})
+        response = client.messages.create(
+            model="claude-haiku-4-5",
+            max_tokens=1000,
+            system=system_prompt,
+            messages=messages
+        )
+        return jsonify({"reply": response.content[0].text})
     except Exception as e:
         return jsonify({"reply": "Error: " + str(e)})
 
