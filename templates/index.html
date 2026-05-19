@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FinanceAI — Personal Intelligence</title>
+<link rel="stylesheet" href="/static/style.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-icon">💼</span>
+      <span class="brand-name">FinanceAI</span>
+    </div>
+    <p class="brand-sub">Your Personal Finance System</p>
+
+    <nav class="sidenav">
+      <button class="nav-item active" onclick="showTab('dashboard')">
+        <span class="nav-icon">📊</span> Dashboard
+      </button>
+      <button class="nav-item" onclick="showTab('expenses')">
+        <span class="nav-icon">💳</span> Expenses
+      </button>
+      <button class="nav-item" onclick="showTab('goals')">
+        <span class="nav-icon">🎯</span> Goals
+      </button>
+      <button class="nav-item" onclick="showTab('ai')">
+        <span class="nav-icon">🤖</span> AI Advisor
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar">G</div>
+        <div>
+          <div class="user-name">Godswill</div>
+          <div class="user-role">Finance Tracker</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+
+    <!-- TOP BAR -->
+    <div class="topbar">
+      <div>
+        <h1 class="welcome">Welcome back.</h1>
+        <p class="welcome-sub">Let's upgrade your <span class="green-text">finances.</span></p>
+        <p class="welcome-desc">Your money is your greatest asset. Track spending, build savings, and grow wealth.</p>
+      </div>
+      <button class="ai-btn" onclick="showTab('ai'); autoAnalyze()">
+        🤖 Get AI Analysis
+      </button>
+    </div>
+
+    <!-- STAT CARDS -->
+    <div class="stat-cards" id="stat-cards"></div>
+
+    <!-- DASHBOARD TAB -->
+    <section id="tab-dashboard" class="tab active">
+      <div class="grid2">
+
+        <div class="card">
+          <div class="card-title">📈 Income vs Expenses</div>
+          <div class="chart-wrap">
+            <canvas id="barChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">🧁 Spending by Category</div>
+          <div class="chart-wrap">
+            <canvas id="pieChart"></canvas>
+          </div>
+          <div id="pie-legend" class="pie-legend"></div>
+        </div>
+
+      </div>
+
+      <div class="card">
+        <div class="card-title">⚡ Budget Check — 50/30/20 Rule</div>
+        <div id="budget-rules"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🕐 Recent Transactions</div>
+        <div id="recent-list"></div>
+      </div>
+    </section>
+
+    <!-- EXPENSES TAB -->
+    <section id="tab-expenses" class="tab">
+      <div class="card">
+        <div class="card-title">💰 Monthly Income</div>
+        <div class="row">
+          <input type="number" id="income-input" placeholder="Enter monthly income"/>
+          <button class="btn-primary" onclick="saveIncome()">Save</button>
+        </div>
+        <p class="hint" id="income-display"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">➕ Add Transaction</div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Type</label>
+            <select id="tx-type">
+              <option value="expense">Expense</option>
+              <option value="income">Income</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Category</label>
+            <select id="tx-cat">
+              <option value="housing">🏠 Housing</option>
+              <option value="food">🍽️ Food</option>
+              <option value="transport">🚗 Transport</option>
+              <option value="entertainment">🎬 Entertainment</option>
+              <option value="health">💊 Health</option>
+              <option value="savings">💰 Savings</option>
+              <option value="other">📦 Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Amount ($)</label>
+            <input type="number" id="tx-amount" placeholder="0.00"/>
+          </div>
+          <div class="field">
+            <label>Date</label>
+            <input type="date" id="tx-date"/>
+          </div>
+          <div class="field full">
+            <label>Note</label>
+            <input type="text" id="tx-note" placeholder="Description..."/>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="addTransaction()">Add Transaction</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📋 All Transactions</div>
+        <div id="tx-list"></div>
+      </div>
+    </section>
+
+    <!-- GOALS TAB -->
+    <section id="tab-goals" class="tab">
+      <div class="page-header">
+        <div class="card-title" style="margin:0">🎯 Financial Goals</div>
+        <button class="btn-outline" onclick="document.getElementById('add-goal-form').classList.toggle('hidden')">+ Add Goal</button>
+      </div>
+
+      <div class="card hidden" id="add-goal-form" style="margin-top:1rem">
+        <div class="card-title">New Goal</div>
+        <div class="form-grid">
+          <div class="field"><label>Goal Name</label><input type="text" id="goal-name" placeholder="e.g. Emergency Fund"/></div>
+          <div class="field"><label>Target ($)</label><input type="number" id="goal-target" placeholder="10000"/></div>
+          <div class="field"><label>Already Saved ($)</label><input type="number" id="goal-current" placeholder="0"/></div>
+          <div class="field"><label>Deadline</label><input type="date" id="goal-deadline"/></div>
+        </div>
+        <button class="btn-primary" onclick="addGoal()">Save Goal</button>
+      </div>
+
+      <div id="goals-list" style="margin-top:1rem"></div>
+    </section>
+
+    <!-- AI TAB -->
+    <section id="tab-ai" class="tab">
+      <div class="card">
+        <div class="card-title">🤖 AI Financial Advisor</div>
+        <p class="hint" style="margin-bottom:1rem">Your advisor reads your real income, expenses and goals before every reply.</p>
+
+        <div class="quick-btns">
+          <button class="btn-outline" onclick="ask('Analyze my spending and give me a financial health score out of 10')">Analyze spending</button>
+          <button class="btn-outline" onclick="ask('How can I save more money this month?')">Save more money</button>
+          <button class="btn-outline" onclick="ask('Am I on track for my financial goals?')">Check my goals</button>
+          <button class="btn-outline" onclick="ask('Where am I overspending?')">Find overspending</button>
+          <button class="btn-outline" onclick="ask('Build me a detailed monthly budget plan')">Budget plan</button>
+        </div>
+
+        <div id="chat-messages">
+          <div class="empty-chat" id="empty-placeholder">
+            <div style="font-size:3rem;margin-bottom:12px">🤖</div>
+            <strong>Your AI Financial Advisor</strong>
+            <p>Ask me anything about your finances.</p>
+          </div>
+        </div>
+
+        <div class="chat-input-row">
+          <input type="text" id="chat-input" placeholder="Ask about your finances..." onkeydown="if(event.key==='Enter') sendChat()"/>
+          <button class="btn-primary" onclick="sendChat()">Send ↗</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+<nav class="mobile-nav">
+  <button onclick="showTab('dashboard')" id="mob-dashboard">
+    <span class="mob-icon">📊</span>
+    Dashboard
+  </button>
+  <button onclick="showTab('expenses')" id="mob-expenses">
+    <span class="mob-icon">💳</span>
+    Expenses
+  </button>
+  <button onclick="showTab('goals')" id="mob-goals">
+    <span class="mob-icon">🎯</span>
+    Goals
+  </button>
+  <button onclick="showTab('ai')" id="mob-ai">
+    <span class="mob-icon">🤖</span>
+    AI
+  </button>
+</nav>
+<script src="/static/app.js"></script>
+</body>
+</html>
