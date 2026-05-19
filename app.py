@@ -1,11 +1,9 @@
 from flask import Flask, render_template, request, jsonify
 import sqlite3, json, os
 from anthropic import Anthropic
-
 app = Flask(__name__)
 DB = "finance.db"
 client = Anthropic(api_key=os.environ.get("ANTHROPIC_API_KEY", ""))
-
 def init_db():
     conn = sqlite3.connect(DB)
     c = conn.cursor()
@@ -14,16 +12,13 @@ def init_db():
     c.execute("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)")
     conn.commit()
     conn.close()
-
 def get_db():
     conn = sqlite3.connect(DB)
     conn.row_factory = sqlite3.Row
     return conn
-
 @app.route("/")
 def index():
     return render_template("index.html")
-
 @app.route("/api/income", methods=["GET", "POST"])
 def income():
     conn = get_db()
@@ -36,7 +31,6 @@ def income():
     row = conn.execute("SELECT value FROM settings WHERE key='income'").fetchone()
     conn.close()
     return jsonify({"income": float(row["value"]) if row else 0})
-
 @app.route("/api/transactions", methods=["GET", "POST"])
 def transactions():
     conn = get_db()
@@ -49,7 +43,6 @@ def transactions():
     rows = conn.execute("SELECT * FROM transactions ORDER BY date DESC").fetchall()
     conn.close()
     return jsonify([dict(r) for r in rows])
-
 @app.route("/api/transactions/<int:tid>", methods=["DELETE"])
 def delete_transaction(tid):
     conn = get_db()
@@ -57,7 +50,6 @@ def delete_transaction(tid):
     conn.commit()
     conn.close()
     return jsonify({"ok": True})
-
 @app.route("/api/goals", methods=["GET", "POST"])
 def goals():
     conn = get_db()
@@ -70,7 +62,6 @@ def goals():
     rows = conn.execute("SELECT * FROM goals").fetchall()
     conn.close()
     return jsonify([dict(r) for r in rows])
-
 @app.route("/api/goals/<int:gid>", methods=["DELETE"])
 def delete_goal(gid):
     conn = get_db()
@@ -78,7 +69,6 @@ def delete_goal(gid):
     conn.commit()
     conn.close()
     return jsonify({"ok": True})
-
 @app.route("/api/analyze", methods=["POST"])
 def analyze():
     d = request.json
@@ -97,14 +87,8 @@ def analyze():
     system_prompt = "You are a sharp personal finance advisor. Monthly income: $" + str(user_income) + ". Total expenses: $" + str(total_exp) + ". Balance: $" + str(balance) + ". Savings rate: " + str(round(sav_rate, 1)) + "%. Spending: " + json.dumps(by_cat) + ". Goals: " + json.dumps(user_goals) + ". Give specific advice using real numbers. Use bullet points."
     messages = history + [{"role": "user", "content": user_message}]
     try:
-        response = client.messages.create(
-            model="claude-haiku-4-5",
-            max_tokens=1000,
-            system=system_prompt,
-            messages=messages
-        )
+        response = client.messages.create(model="claude-haiku-4-5", max_tokens=1000, system=system_prompt, messages=messages)
         return jsonify({"reply": response.content[0].text})
     except Exception as e:
         return jsonify({"reply": "Error: " + str(e)})
-
 init_db()
